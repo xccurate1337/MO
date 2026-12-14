@@ -1,0 +1,62 @@
+{
+  "Logistic Regression": {
+    "matrix": [
+      [
+        3511,
+        1162
+      ],
+      [
+        487,
+        840
+      ]
+    ],
+    "labels": [
+      "Non-Default (0)",
+      "Default (1)"
+    ],
+    "tn": 3511,
+    "fp": 1162,
+    "fn": 487,
+    "tp": 840
+  },
+  "Random Forest": {
+    "matrix": [
+      [
+        3949,
+        724
+      ],
+      [
+        570,
+        757
+      ]
+    ],
+    "labels": [
+      "Non-Default (0)",
+      "Default (1)"
+    ],
+    "tn": 3949,
+    "fp": 724,
+    "fn": 570,
+    "tp": 757
+  },
+  "CatBoostClassifier": {
+    "matrix": [
+      [
+        3723,
+        950
+      ],
+      [
+        503,
+        824
+      ]
+    ],
+    "labels": [
+      "Non-Default (0)",
+      "Default (1)"
+    ],
+    "tn": 3723,
+    "fp": 950,
+    "fn": 503,
+    "tp": 824
+  }
+}

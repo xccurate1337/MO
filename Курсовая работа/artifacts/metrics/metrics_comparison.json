@@ -1,0 +1,35 @@
+{
+  "Logistic Regression": {
+    "name": "Logistic Regression",
+    "accuracy": 0.7252,
+    "precision": 0.4196,
+    "recall": 0.633,
+    "f1_score": 0.5047,
+    "roc_auc": 0.7252,
+    "train_time_sec": 0.071,
+    "infer_time_ms_per_sample": 0.0007,
+    "is_best": false
+  },
+  "Random Forest": {
+    "name": "Random Forest",
+    "accuracy": 0.7843,
+    "precision": 0.5111,
+    "recall": 0.5705,
+    "f1_score": 0.5392,
+    "roc_auc": 0.7769,
+    "train_time_sec": 1.296,
+    "infer_time_ms_per_sample": 0.0243,
+    "is_best": false
+  },
+  "CatBoostClassifier": {
+    "name": "CatBoostClassifier",
+    "accuracy": 0.7578,
+    "precision": 0.4645,
+    "recall": 0.6209,
+    "f1_score": 0.5314,
+    "roc_auc": 0.7782,
+    "train_time_sec": 3.746,
+    "infer_time_ms_per_sample": 0.0017,
+    "is_best": true
+  }
+}

@@ -1,0 +1,118 @@
+[
+  {
+    "feature": "PAY_0",
+    "importance": 0.4015
+  },
+  {
+    "feature": "MAX_DELAY",
+    "importance": 0.3715
+  },
+  {
+    "feature": "UTILIZATION_RATE",
+    "importance": 0.1523
+  },
+  {
+    "feature": "LIMIT_BAL",
+    "importance": 0.1429
+  },
+  {
+    "feature": "BILL_GROWTH",
+    "importance": 0.0913
+  },
+  {
+    "feature": "PAY_AMT2",
+    "importance": 0.0909
+  },
+  {
+    "feature": "PAY_AMT3",
+    "importance": 0.0805
+  },
+  {
+    "feature": "BILL_AMT1",
+    "importance": 0.074
+  },
+  {
+    "feature": "PAY_AMT1",
+    "importance": 0.065
+  },
+  {
+    "feature": "AVG_PAY_AMT",
+    "importance": 0.0632
+  },
+  {
+    "feature": "MARRIAGE",
+    "importance": 0.0628
+  },
+  {
+    "feature": "PAY_TO_BILL_RATIO",
+    "importance": 0.0605
+  },
+  {
+    "feature": "PAY_AMT6",
+    "importance": 0.0566
+  },
+  {
+    "feature": "BILL_AMT5",
+    "importance": 0.0509
+  },
+  {
+    "feature": "PAY_AMT4",
+    "importance": 0.0508
+  },
+  {
+    "feature": "SEX",
+    "importance": 0.0474
+  },
+  {
+    "feature": "PAY_4",
+    "importance": 0.0461
+  },
+  {
+    "feature": "PAY_AMT5",
+    "importance": 0.0461
+  },
+  {
+    "feature": "EDUCATION",
+    "importance": 0.0434
+  },
+  {
+    "feature": "AVG_BILL_AMT",
+    "importance": 0.0417
+  },
+  {
+    "feature": "PAY_2",
+    "importance": 0.0417
+  },
+  {
+    "feature": "AGE",
+    "importance": 0.0406
+  },
+  {
+    "feature": "BILL_AMT2",
+    "importance": 0.0401
+  },
+  {
+    "feature": "PAY_3",
+    "importance": 0.0397
+  },
+  {
+    "feature": "BILL_AMT3",
+    "importance": 0.0373
+  },
+  {
+    "feature": "BILL_AMT6",
+    "importance": 0.0342
+  },
+  {
+    "feature": "BILL_AMT4",
+    "importance": 0.0335
+  },
+  {
+    "feature": "PAY_5",
+    "importance": 0.0274
+  },
+  {
+    "feature": "PAY_6",
+    "importance": 0.0185
+  }
+]
