@@ -8,20 +8,21 @@ from fastapi import APIRouter, UploadFile, File, Form, HTTPException
 from fastapi.responses import Response
 import pandas as pd
 
-from ..database.db import get_db_connection, DB_PATH
-from ..ml.models.scorer import scorer, FEATURE_LABELS_RU
-from ..rag.rag_engine import rag_engine, DOCS_DIR
-from ..ollama.client import ollama_service
+from ..database.baza_dannyh import podklyuchenie_k_bd, DB_PATH
+from ..ml.models.otsenka_riska import otsenshik, FEATURE_LABELS_RU
+from ..rag.poisk_po_dokumentam import poiskovik, DOCS_DIR
+from ..ollama.ii_klient import servis_ii
 
-router = APIRouter(prefix="/api")
+marshrutizator = APIRouter(prefix="/api")
 
 BATCH_CACHE: Dict[str, pd.DataFrame] = {}
 
 
 # Дашборд
-@router.get("/dashboard/stats")
-def get_dashboard_stats():
-    conn = get_db_connection()
+@marshrutizator.get("/dashboard/stats")
+# Сбор статистики для главной страницы (дашборда)
+def statistika_glavnoi():
+    conn = podklyuchenie_k_bd()
     cursor = conn.cursor()
 
     cursor.execute("SELECT * FROM evaluations ORDER BY created_at DESC")
@@ -131,9 +132,10 @@ def get_dashboard_stats():
 
 
 # Скоринг
-@router.post("/scoring/predict")
-def score_single_applicant(data: Dict[str, Any]):
-    conn = get_db_connection()
+@marshrutizator.post("/scoring/predict")
+# Оценка риска дефолта для одного клиента
+def otsenit_odnogo_klienta(data: Dict[str, Any]):
+    conn = podklyuchenie_k_bd()
     cursor = conn.cursor()
     cursor.execute("SELECT key, value FROM settings")
     settings = dict(cursor.fetchall())
@@ -142,7 +144,7 @@ def score_single_applicant(data: Dict[str, Any]):
     threshold_high = float(settings.get("threshold_high", 0.45))
     model_name = data.get("model_name") or settings.get("primary_model", "CatBoostClassifier")
 
-    result = scorer.predict_single(
+    result = otsenshik.podschitat_defolt_klienta(
         data,
         model_name=model_name,
         threshold_low=threshold_low,
@@ -184,8 +186,9 @@ def score_single_applicant(data: Dict[str, Any]):
     return result
 
 
-@router.post("/scoring/batch")
-async def score_batch_csv(file: UploadFile = File(...), model_name: Optional[str] = Form(None)):
+@marshrutizator.post("/scoring/batch")
+# Массовая проверка клиентов из CSV-файла
+async def otsenit_spisok_klientov(file: UploadFile = File(...), model_name: Optional[str] = Form(None)):
     if not file.filename.endswith(".csv"):
         raise HTTPException(status_code=400, detail="Разрешены только файлы формата CSV")
 
@@ -195,7 +198,7 @@ async def score_batch_csv(file: UploadFile = File(...), model_name: Optional[str
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Ошибка чтения CSV: {str(e)}")
 
-    conn = get_db_connection()
+    conn = podklyuchenie_k_bd()
     cursor = conn.cursor()
     cursor.execute("SELECT key, value FROM settings")
     settings = dict(cursor.fetchall())
@@ -205,7 +208,7 @@ async def score_batch_csv(file: UploadFile = File(...), model_name: Optional[str
     threshold_high = float(settings.get("threshold_high", 0.45))
     target_model = model_name or settings.get("primary_model", "CatBoostClassifier")
 
-    results, summary, scored_df = scorer.predict_batch(
+    results, summary, scored_df = otsenshik.paketnaya_otsenka_klientov(
         df,
         model_name=target_model,
         threshold_low=threshold_low,
@@ -216,7 +219,7 @@ async def score_batch_csv(file: UploadFile = File(...), model_name: Optional[str
     BATCH_CACHE[batch_id] = scored_df
 
     # Сохраняем первые 10 записей пакета в историю
-    conn = get_db_connection()
+    conn = podklyuchenie_k_bd()
     cursor = conn.cursor()
     now_str = datetime.now().isoformat()
     for item in results[:10]:
@@ -245,8 +248,9 @@ async def score_batch_csv(file: UploadFile = File(...), model_name: Optional[str
     }
 
 
-@router.get("/scoring/download-batch/{batch_id}")
-def download_batch_result(batch_id: str):
+@marshrutizator.get("/scoring/download-batch/{batch_id}")
+# Скачивание готового отчёта по пакетной проверке
+def skachat_otchet_paketa(batch_id: str):
     if batch_id not in BATCH_CACHE:
         raise HTTPException(status_code=404, detail="Результат массовой оценки не найден или устарел")
 
@@ -261,8 +265,9 @@ def download_batch_result(batch_id: str):
     )
 
 
-@router.get("/scoring/template")
-def download_scoring_template():
+@marshrutizator.get("/scoring/template")
+# Скачивание примера CSV-шаблона для загрузки
+def skachat_shablon_csv():
     sample_data = [
         {"ID": 1, "LIMIT_BAL": 150000, "SEX": 2, "EDUCATION": 2, "MARRIAGE": 1, "AGE": 34, "PAY_0": 0, "PAY_2": 0, "PAY_3": 0, "PAY_4": 0, "PAY_5": 0, "PAY_6": 0, "BILL_AMT1": 25000, "BILL_AMT2": 24000, "BILL_AMT3": 23000, "BILL_AMT4": 22000, "BILL_AMT5": 21000, "BILL_AMT6": 20000, "PAY_AMT1": 2500, "PAY_AMT2": 2500, "PAY_AMT3": 2500, "PAY_AMT4": 2500, "PAY_AMT5": 2500, "PAY_AMT6": 2500},
         {"ID": 2, "LIMIT_BAL": 50000, "SEX": 1, "EDUCATION": 1, "MARRIAGE": 2, "AGE": 26, "PAY_0": 2, "PAY_2": 2, "PAY_3": 1, "PAY_4": 0, "PAY_5": 0, "PAY_6": 0, "BILL_AMT1": 48000, "BILL_AMT2": 47000, "BILL_AMT3": 45000, "BILL_AMT4": 42000, "BILL_AMT5": 39000, "BILL_AMT6": 38000, "PAY_AMT1": 1000, "PAY_AMT2": 1000, "PAY_AMT3": 1000, "PAY_AMT4": 1500, "PAY_AMT5": 1500, "PAY_AMT6": 1500},
@@ -282,23 +287,24 @@ def download_scoring_template():
 
 
 # Аналитика моделей
-@router.get("/models/analytics")
-def get_model_analytics():
+@marshrutizator.get("/models/analytics")
+# Получение метрик и графиков сравнения ML-моделей
+def analitika_modeley():
     base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
     metrics_dir = os.path.join(base_dir, "artifacts", "metrics")
 
-    def read_json_safe(name: str, default=None):
+    def prochitat_json_bezopasno(name: str, default=None):
         path = os.path.join(metrics_dir, name)
         if os.path.exists(path):
             with open(path, "r", encoding="utf-8") as f:
                 return json.load(f)
         return default if default is not None else {}
 
-    metrics = read_json_safe("metrics_comparison.json", {})
-    roc = read_json_safe("roc_curves.json", {})
-    cm = read_json_safe("confusion_matrices.json", {})
-    dataset_info = read_json_safe("dataset_info.json", {})
-    global_shap = read_json_safe("global_shap.json", [])
+    metrics = prochitat_json_bezopasno("metrics_comparison.json", {})
+    roc = prochitat_json_bezopasno("roc_curves.json", {})
+    cm = prochitat_json_bezopasno("confusion_matrices.json", {})
+    dataset_info = prochitat_json_bezopasno("dataset_info.json", {})
+    global_shap = prochitat_json_bezopasno("global_shap.json", [])
 
     for item in global_shap:
         item["name"] = FEATURE_LABELS_RU.get(item["feature"], item["feature"])
@@ -315,14 +321,15 @@ def get_model_analytics():
 
 
 # История оценок
-@router.get("/history")
-def get_evaluations_history(
+@marshrutizator.get("/history")
+# Получение списка прошлых проверок клиентов
+def istoriya_otsenok(
     search: Optional[str] = None,
     risk: Optional[str] = None,
     limit: int = 50,
     offset: int = 0
 ):
-    conn = get_db_connection()
+    conn = podklyuchenie_k_bd()
     cursor = conn.cursor()
 
     query = "SELECT * FROM evaluations WHERE 1=1"
@@ -366,9 +373,10 @@ def get_evaluations_history(
     }
 
 
-@router.get("/history/{eval_id}")
-def get_evaluation_detail(eval_id: int):
-    conn = get_db_connection()
+@marshrutizator.get("/history/{eval_id}")
+# Получение подробной карточки одной проверки
+def podrobnosti_otsenki(eval_id: int):
+    conn = podklyuchenie_k_bd()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM evaluations WHERE id = ?", (eval_id,))
     row = cursor.fetchone()
@@ -384,9 +392,10 @@ def get_evaluation_detail(eval_id: int):
     return item
 
 
-@router.get("/history/export/csv")
-def export_history_csv():
-    conn = get_db_connection()
+@marshrutizator.get("/history/export/csv")
+# Выгрузка всей истории проверок в CSV
+def eksport_istorii_csv():
+    conn = podklyuchenie_k_bd()
     cursor = conn.cursor()
     cursor.execute("""
     SELECT application_id, created_at, borrower_name, limit_bal, age,
@@ -408,13 +417,15 @@ def export_history_csv():
 
 
 # База знаний (RAG)
-@router.get("/rag/documents")
-def get_rag_documents():
-    return rag_engine.list_documents()
+@marshrutizator.get("/rag/documents")
+# Список всех загруженных документов в базе знаний
+def spisok_dokumentov_bazy():
+    return poiskovik.spisok_dokumentov()
 
 
-@router.post("/rag/upload")
-async def upload_rag_document(file: UploadFile = File(...)):
+@marshrutizator.post("/rag/upload")
+# Загрузка нового документа (PDF/DOCX/TXT) в базу знаний
+async def zagruzit_dokument(file: UploadFile = File(...)):
     ext = file.filename.split(".")[-1].lower()
     if ext not in ["pdf", "docx", "doc", "txt", "md"]:
         raise HTTPException(status_code=400, detail="Формат файла не поддерживается (разрешены PDF, DOCX, TXT)")
@@ -424,21 +435,23 @@ async def upload_rag_document(file: UploadFile = File(...)):
     with open(save_path, "wb") as f:
         f.write(content)
 
-    doc_info = rag_engine.add_document(file.filename, save_path, ext)
+    doc_info = poiskovik.dobavit_dokument_v_bazu(file.filename, save_path, ext)
     return doc_info
 
 
-@router.delete("/rag/documents/{doc_id}")
-def delete_rag_document(doc_id: int):
-    rag_engine.delete_document(doc_id)
+@marshrutizator.delete("/rag/documents/{doc_id}")
+# Удаление документа из базы знаний
+def udalit_dokument_iz_bazy(doc_id: int):
+    poiskovik.udalit_dokument(doc_id)
     return {"status": "success", "deleted_id": doc_id}
 
 
-@router.post("/rag/query")
-def query_rag_knowledge(query_data: Dict[str, Any]):
+@marshrutizator.post("/rag/query")
+# Поиск по базе знаний
+def poisk_v_baze_znaniy(query_data: Dict[str, Any]):
     text = query_data.get("query", "")
     top_k = int(query_data.get("top_k", 3))
-    results = rag_engine.query(text, top_k=top_k)
+    results = poiskovik.naiti_pohozhie_fragmenty(text, top_k=top_k)
     return {"query": text, "results": results, "count": len(results)}
 
 
@@ -459,7 +472,8 @@ DOMAIN_KEYWORDS = (
 )
 
 
-def _should_use_rag(text: str, ml_context: Optional[Dict[str, Any]]) -> bool:
+# Проверка, нужно ли искать ответ в документах базы знаний
+def _nuzhen_li_poisk_po_baze(text: str, ml_context: Optional[Dict[str, Any]]) -> bool:
     q = (text or "").strip().lower()
     if not q:
         return False
@@ -474,8 +488,9 @@ def _should_use_rag(text: str, ml_context: Optional[Dict[str, Any]]) -> bool:
     return True
 
 
-@router.post("/ai/chat")
-async def ai_chat(data: Dict[str, Any]):
+@marshrutizator.post("/ai/chat")
+# Чат с ИИ-ассистентом
+async def chat_s_assistentom(data: Dict[str, Any]):
     messages = data.get("messages", [])
     ml_context = data.get("ml_context")
     model_name = data.get("model_name")
@@ -483,10 +498,10 @@ async def ai_chat(data: Dict[str, Any]):
     rag_context = []
     if messages:
         last_msg = messages[-1].get("content", "")
-        if _should_use_rag(last_msg, ml_context):
-            rag_context = rag_engine.query(last_msg, top_k=2)
+        if _nuzhen_li_poisk_po_baze(last_msg, ml_context):
+            rag_context = poiskovik.naiti_pohozhie_fragmenty(last_msg, top_k=2)
 
-    return await ollama_service.generate_response(
+    return await servis_ii.sgenerirovat_otvet_ii(
         messages=messages,
         ml_context=ml_context,
         rag_context=rag_context,
@@ -495,15 +510,16 @@ async def ai_chat(data: Dict[str, Any]):
 
 
 # Статус и настройки системы
-@router.get("/system/status")
-async def get_system_status():
-    ollama_health = await ollama_service.check_health()
+@marshrutizator.get("/system/status")
+# Проверка состояния сервера, базы данных и моделей
+async def status_sistemy():
+    ollama_health = await servis_ii.proverit_dostupnost_ii()
     eval_count = 0
     doc_count = 0
     db_online = True
     db_error = None
     try:
-        conn = get_db_connection()
+        conn = podklyuchenie_k_bd()
         cursor = conn.cursor()
         cursor.execute("SELECT COUNT(*) FROM evaluations")
         eval_count = cursor.fetchone()[0]
@@ -518,7 +534,7 @@ async def get_system_status():
         "status": "online" if db_online else "degraded",
         "app_name": "VEYRA Risk Analytics",
         "version": "1.0.0",
-        "models_loaded": list(scorer.models.keys()),
+        "models_loaded": list(otsenshik.models.keys()),
         "evaluations_count": eval_count,
         "rag_documents_count": doc_count,
         "database": {
@@ -530,9 +546,10 @@ async def get_system_status():
     }
 
 
-@router.get("/settings")
-def get_settings():
-    conn = get_db_connection()
+@marshrutizator.get("/settings")
+# Чтение настроек системы из базы
+def poluchit_nastroiki():
+    conn = podklyuchenie_k_bd()
     cursor = conn.cursor()
     cursor.execute("SELECT key, value FROM settings")
     settings = dict(cursor.fetchall())
@@ -540,9 +557,10 @@ def get_settings():
     return settings
 
 
-@router.post("/settings")
-def update_settings(data: Dict[str, str]):
-    conn = get_db_connection()
+@marshrutizator.post("/settings")
+# Сохранение новых настроек системы
+def sohranit_nastroiki(data: Dict[str, str]):
+    conn = podklyuchenie_k_bd()
     cursor = conn.cursor()
     for k, v in data.items():
         cursor.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", (k, str(v)))

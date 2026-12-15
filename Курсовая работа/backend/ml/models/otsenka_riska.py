@@ -42,15 +42,17 @@ FEATURE_LABELS_RU = {
 }
 
 
-class CreditRiskScorer:
+# Класс для оценки риска дефолта клиента по обученным ML-моделям
+class OtsenshikKreditnogoRiska:
     def __init__(self):
         self.models = {}
         self.scaler = None
         self.explainer_data = None
         self.feature_names = []
-        self._load_artifacts()
+        self._zagruzit_modeli()
 
-    def _load_artifacts(self):
+    # Загрузка обученных моделей, скейлера и SHAP
+    def _zagruzit_modeli(self):
         """Загружает обученные модели, скейлер, список признаков и SHAP explainer."""
         fnames_path = os.path.join(METRICS_DIR, "feature_names.json")
         if os.path.exists(fnames_path):
@@ -77,7 +79,8 @@ class CreditRiskScorer:
 
         print(f"Scorer initialized. Available models: {list(self.models.keys())}")
 
-    def prepare_input(self, raw_data: Dict[str, Any]) -> pd.DataFrame:
+    # Подготовка данных клиента и расчёт дополнительных признаков
+    def podgotovit_dannye_klienta(self, raw_data: Dict[str, Any]) -> pd.DataFrame:
         """Преобразует входной словарь в DataFrame с расчётными признаками."""
         row = raw_data.copy()
 
@@ -124,7 +127,8 @@ class CreditRiskScorer:
             df = df[self.feature_names]
         return df
 
-    def predict_single(
+    # Сделан подсчёт процента дефолта клиента и подбор факторов риска (SHAP)
+    def podschitat_defolt_klienta(
         self,
         raw_data: Dict[str, Any],
         model_name: str = "CatBoostClassifier",
@@ -136,7 +140,7 @@ class CreditRiskScorer:
             model_name = "CatBoostClassifier" if "CatBoostClassifier" in self.models else list(self.models.keys())[0]
 
         model = self.models[model_name]
-        df_features = self.prepare_input(raw_data)
+        df_features = self.podgotovit_dannye_klienta(raw_data)
 
         if model_name == "Logistic Regression" and self.scaler:
             X_input = pd.DataFrame(self.scaler.transform(df_features), columns=df_features.columns)
@@ -180,9 +184,9 @@ class CreditRiskScorer:
                 shap_factors = factors[:10]
             except Exception as e:
                 print(f"SHAP explanation computation error: {e}")
-                shap_factors = self._fallback_shap(df_features.iloc[0].to_dict(), default_prob)
+                shap_factors = self._rezervnye_faktory_shap(df_features.iloc[0].to_dict(), default_prob)
         else:
-            shap_factors = self._fallback_shap(df_features.iloc[0].to_dict(), default_prob)
+            shap_factors = self._rezervnye_faktory_shap(df_features.iloc[0].to_dict(), default_prob)
 
         return {
             "default_probability": round(default_prob, 4),
@@ -199,7 +203,8 @@ class CreditRiskScorer:
             "shap_factors": shap_factors
         }
 
-    def _fallback_shap(self, row: Dict[str, Any], prob: float) -> List[Dict[str, Any]]:
+    # Запасной расчёт факторов риска, если SHAP недоступен
+    def _rezervnye_faktory_shap(self, row: Dict[str, Any], prob: float) -> List[Dict[str, Any]]:
         pay_0 = row.get("PAY_0", 0)
         util = row.get("UTILIZATION_RATE", 0.3)
         limit = row.get("LIMIT_BAL", 50000)
@@ -228,7 +233,8 @@ class CreditRiskScorer:
             }
         ]
 
-    def predict_batch(
+    # Массовая проверка списка клиентов из файла (пакетный скоринг)
+    def paketnaya_otsenka_klientov(
         self,
         df_input: pd.DataFrame,
         model_name: str = "CatBoostClassifier",
@@ -241,7 +247,7 @@ class CreditRiskScorer:
 
         for idx, row in df_input.iterrows():
             client_id = f"ROW-{idx + 1}" if "ID" not in row else str(row["ID"])
-            pred = self.predict_single(
+            pred = self.podschitat_defolt_klienta(
                 row.to_dict(),
                 model_name=model_name,
                 threshold_low=threshold_low,
@@ -287,4 +293,4 @@ class CreditRiskScorer:
         return results, summary, scored_df
 
 
-scorer = CreditRiskScorer()
+otsenshik = OtsenshikKreditnogoRiska()

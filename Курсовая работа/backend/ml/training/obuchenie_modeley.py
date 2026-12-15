@@ -29,7 +29,8 @@ os.makedirs(MODELS_DIR, exist_ok=True)
 os.makedirs(METRICS_DIR, exist_ok=True)
 
 
-def engineer_features(df: pd.DataFrame) -> pd.DataFrame:
+# Добавление новых расчётных признаков для обучения моделей
+def sozdat_novye_priznaki(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
 
     target_col = "default payment next month"
@@ -64,12 +65,13 @@ def engineer_features(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def train_and_evaluate():
+# Обучение трёх моделей (CatBoost, Random Forest, LogReg) и сохранение метрик
+def obuchit_i_ocenit_modeli():
     print("Loading clean dataset...")
     df_raw = pd.read_csv(DATA_PATH)
     print(f"Loaded raw dataset with shape: {df_raw.shape}")
 
-    df = engineer_features(df_raw)
+    df = sozdat_novye_priznaki(df_raw)
 
     X = df.drop(columns=["DEFAULT"])
     y = df["DEFAULT"]
@@ -235,4 +237,4 @@ def train_and_evaluate():
 
 
 if __name__ == "__main__":
-    train_and_evaluate()
+    obuchit_i_ocenit_modeli()

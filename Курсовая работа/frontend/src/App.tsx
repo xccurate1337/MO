@@ -1,14 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Navbar } from './components/Navbar';
-import { EvaluationModal } from './components/EvaluationModal';
-import { DashboardPage } from './pages/DashboardPage';
-import { ScoringPage } from './pages/ScoringPage';
-import { AnalyticsPage } from './pages/AnalyticsPage';
-import { AssistantPage } from './pages/AssistantPage';
-import { HistoryPage } from './pages/HistoryPage';
-import { KnowledgeBasePage } from './pages/KnowledgeBasePage';
-import { SettingsPage } from './pages/SettingsPage';
-import { api } from './services/api';
+import { OknoPodrobnosteiOtsenki } from './components/OknoPodrobnosteiOtsenki';
+import { GlavnayaStranitsa } from './pages/GlavnayaStranitsa';
+import { StranitsaOtsenki } from './pages/StranitsaOtsenki';
+import { AnalitikaModeley } from './pages/AnalitikaModeley';
+import { StranitsaPomoshnika } from './pages/StranitsaPomoshnika';
+import { IstoriyaOtsenok } from './pages/IstoriyaOtsenok';
+import { BazaZnaniy } from './pages/BazaZnaniy';
+import { NastroikiSistemy } from './pages/NastroikiSistemy';
+import { api } from './services/zaprosy_k_serveru';
 import { SystemStatus, DashboardStats, EvaluationItem } from './types';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 
@@ -26,22 +26,24 @@ export const App: React.FC = () => {
   const [aiContextItem, setAiContextItem] = useState<EvaluationItem | null>(null);
 
   useEffect(() => {
-    loadInitialData();
-    // Периодическая проверка состояния сервера
-    const timer = setInterval(fetchSystemStatus, 10000);
+    zagruzitNachalnyeDannye();
+    // Периодическая проверка состояния сервера каждые 10 секунд
+    const timer = setInterval(proveritStatusServera, 10000);
     return () => clearInterval(timer);
   }, []);
 
-  const loadInitialData = async () => {
+  // Загрузка статуса сервера и статистики для главной страницы
+  const zagruzitNachalnyeDannye = async () => {
     setIsStatsLoading(true);
     await Promise.all([
-      fetchSystemStatus(),
-      fetchDashboardStats()
+      proveritStatusServera(),
+      zagruzitStatistikuGlavnoi()
     ]);
     setIsStatsLoading(false);
   };
 
-  const fetchSystemStatus = async () => {
+  // Проверка, отвечает ли сервер и база данных
+  const proveritStatusServera = async () => {
     try {
       const data = await api.getSystemStatus();
       setStatus(data);
@@ -49,7 +51,7 @@ export const App: React.FC = () => {
       setBackendError(null);
       if (wasOfflineRef.current) {
         wasOfflineRef.current = false;
-        fetchDashboardStats();
+        zagruzitStatistikuGlavnoi();
       }
     } catch (e: any) {
       console.error('Failed to fetch system status:', e);
@@ -60,7 +62,8 @@ export const App: React.FC = () => {
     }
   };
 
-  const fetchDashboardStats = async () => {
+  // Загрузка общей статистики по оценённым клиентам
+  const zagruzitStatistikuGlavnoi = async () => {
     try {
       setStatsError(null);
       const data = await api.getDashboardStats();
@@ -71,7 +74,8 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleExplainWithAI = (item: EvaluationItem) => {
+  // Переход в чат с ИИ для разбора выбранной заявки
+  const otkrytRazborVChate = (item: EvaluationItem) => {
     setAiContextItem(item);
     setCurrentTab('assistant');
   };
@@ -97,7 +101,7 @@ export const App: React.FC = () => {
               </span>
             </div>
             <button
-              onClick={loadInitialData}
+              onClick={zagruzitNachalnyeDannye}
               className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[6px] border border-[#ff6465]/40 text-[#ff9592] hover:bg-[#ff6465]/15 transition-colors shrink-0 cursor-pointer"
             >
               <RefreshCw className="w-3 h-3" />
@@ -109,11 +113,11 @@ export const App: React.FC = () => {
 
       <main className="flex-1 w-full">
         {currentTab === 'dashboard' && (
-          <DashboardPage
+          <GlavnayaStranitsa
             stats={dashboardStats}
             isLoading={isStatsLoading}
             error={statsError}
-            onRetry={loadInitialData}
+            onRetry={zagruzitNachalnyeDannye}
             onOpenReport={(item) => setActiveModalItem(item)}
             onNavigateToScoring={() => setCurrentTab('scoring')}
             onNavigateToAnalytics={() => setCurrentTab('analytics')}
@@ -121,18 +125,18 @@ export const App: React.FC = () => {
         )}
 
         {currentTab === 'scoring' && (
-          <ScoringPage
-            onExplainWithAI={handleExplainWithAI}
-            onEvaluationSuccess={fetchDashboardStats}
+          <StranitsaOtsenki
+            onExplainWithAI={otkrytRazborVChate}
+            onEvaluationSuccess={zagruzitStatistikuGlavnoi}
           />
         )}
 
         {currentTab === 'analytics' && (
-          <AnalyticsPage />
+          <AnalitikaModeley />
         )}
 
         {currentTab === 'assistant' && (
-          <AssistantPage
+          <StranitsaPomoshnika
             activeContext={aiContextItem}
             onClearContext={() => setAiContextItem(null)}
             status={status}
@@ -140,19 +144,19 @@ export const App: React.FC = () => {
         )}
 
         {currentTab === 'history' && (
-          <HistoryPage
+          <IstoriyaOtsenok
             onOpenReport={(item) => setActiveModalItem(item)}
           />
         )}
 
         {currentTab === 'knowledge' && (
-          <KnowledgeBasePage />
+          <BazaZnaniy />
         )}
 
         {currentTab === 'settings' && (
-          <SettingsPage
+          <NastroikiSistemy
             status={status}
-            onRefreshStatus={fetchSystemStatus}
+            onRefreshStatus={proveritStatusServera}
           />
         )}
       </main>
@@ -172,10 +176,10 @@ export const App: React.FC = () => {
         </div>
       </footer>
 
-      <EvaluationModal
+      <OknoPodrobnosteiOtsenki
         item={activeModalItem}
         onClose={() => setActiveModalItem(null)}
-        onExplainWithAI={handleExplainWithAI}
+        onExplainWithAI={otkrytRazborVChate}
       />
     </div>
   );

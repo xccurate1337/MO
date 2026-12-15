@@ -15,9 +15,9 @@ import {
   Area
 } from 'recharts';
 import { DashboardStats, EvaluationItem } from '../types';
-import { HeroMetallicObject } from '../components/HeroMetallicObject';
+import { TrehmernayaFigura } from '../components/TrehmernayaFigura';
 
-interface DashboardPageProps {
+interface GlavnayaStranitsaProps {
   stats: DashboardStats | null;
   isLoading: boolean;
   error?: string | null;
@@ -36,7 +36,7 @@ const TOOLTIP_STYLE = {
   color: '#ffffff'
 };
 
-export const DashboardPage: React.FC<DashboardPageProps> = ({
+export const GlavnayaStranitsa: React.FC<GlavnayaStranitsaProps> = ({
   stats,
   isLoading,
   error,
@@ -160,7 +160,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             </div>
 
             <div className="lg:col-span-5 flex items-center justify-center relative">
-              <HeroMetallicObject />
+              <TrehmernayaFigura />
             </div>
           </div>
         </div>

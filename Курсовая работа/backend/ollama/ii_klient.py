@@ -1,7 +1,7 @@
 import os
 import httpx
 from typing import List, Dict, Any, Optional
-from ..database.db import get_db_connection
+from ..database.baza_dannyh import podklyuchenie_k_bd
 
 DEFAULT_SYSTEM_PROMPT = """Ты — AI-ассистент системы VEYRA, специалист по оценке кредитных рисков и машинному обучению.
 
@@ -15,14 +15,15 @@ DEFAULT_SYSTEM_PROMPT = """Ты — AI-ассистент системы VEYRA, 
 """
 
 
-class OllamaService:
+# Клиент для работы с локальным ИИ (Ollama) и запасным аналитическим движком
+class ServisII:
     def __init__(self, base_url: Optional[str] = None):
         default_url = base_url or os.environ.get("OLLAMA_URL") or "http://127.0.0.1:11434"
         self.base_url = default_url.rstrip("/")
 
-    def _get_configured_settings(self) -> Dict[str, str]:
+    def _poluchit_nastroiki_iz_bd(self) -> Dict[str, str]:
         try:
-            conn = get_db_connection()
+            conn = podklyuchenie_k_bd()
             cursor = conn.cursor()
             cursor.execute("SELECT key, value FROM settings")
             rows = dict(cursor.fetchall())
@@ -31,7 +32,7 @@ class OllamaService:
         except Exception:
             return {}
 
-    def _resolve_ollama_url(self, settings: Dict[str, str]) -> str:
+    def _opredelit_adres_ollama(self, settings: Dict[str, str]) -> str:
         env_url = os.environ.get("OLLAMA_URL", "").strip()
         db_url = settings.get("ollama_url", "").strip()
         # Переменная окружения переопределяет localhost из SQLite при запуске в контейнере
@@ -39,10 +40,11 @@ class OllamaService:
             return env_url.rstrip("/")
         return (db_url or env_url or self.base_url).rstrip("/")
 
-    async def check_health(self) -> Dict[str, Any]:
+    # Проверка, запущена ли Ollama и какие модели доступны
+    async def proverit_dostupnost_ii(self) -> Dict[str, Any]:
         """Проверяет доступность Ollama и разделяет чат- и embedding-модели."""
-        settings = self._get_configured_settings()
-        url = self._resolve_ollama_url(settings)
+        settings = self._poluchit_nastroiki_iz_bd()
+        url = self._opredelit_adres_ollama(settings)
         env_model = os.environ.get("OLLAMA_MODEL", "").strip() or "qwen2.5:1.5b"
         configured_model = settings.get("ollama_model", "").strip() or env_model
 
@@ -92,7 +94,8 @@ class OllamaService:
             "message": "Ollama сервер недоступен (активен VEYRA Expert Engine)"
         }
 
-    async def generate_response(
+    # Генерация ответа ИИ-ассистента с учётом скоринга и базы знаний
+    async def sgenerirovat_otvet_ii(
         self,
         messages: List[Dict[str, str]],
         ml_context: Optional[Dict[str, Any]] = None,
@@ -100,7 +103,7 @@ class OllamaService:
         model_name: Optional[str] = None
     ) -> Dict[str, Any]:
         """Формирует ответ ассистента через Ollama или резервный обработчик."""
-        health = await self.check_health()
+        health = await self.proverit_dostupnost_ii()
         target_model = model_name
         if not target_model or "embed" in str(target_model).lower():
             target_model = health.get("active_model") or os.environ.get("OLLAMA_MODEL", "qwen2.5:1.5b")
@@ -162,9 +165,10 @@ class OllamaService:
             except Exception as e:
                 print(f"Ollama call failed: {e}, falling back to built-in expert engine")
 
-        return self._generate_fallback_response(messages, ml_context, rag_context)
+        return self._rezervnyi_otvet(messages, ml_context, rag_context)
 
-    def _generate_fallback_response(
+    # Запасной ответ по шаблону, если Ollama не отвечает
+    def _rezervnyi_otvet(
         self,
         messages: List[Dict[str, str]],
         ml_context: Optional[Dict[str, Any]],
@@ -288,4 +292,4 @@ $$w_{t+1} = w_t - \eta \cdot \nabla L(w_t)$$
         }
 
 
-ollama_service = OllamaService()
+servis_ii = ServisII()

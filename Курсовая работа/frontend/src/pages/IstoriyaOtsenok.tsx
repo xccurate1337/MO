@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Search, Filter, Download, ArrowUpDown, ArrowUpRight } from 'lucide-react';
-import { api } from '../services/api';
+import { api } from '../services/zaprosy_k_serveru';
 import { EvaluationItem } from '../types';
 
-interface HistoryPageProps {
+interface IstoriyaOtsenokProps {
   onOpenReport: (item: EvaluationItem) => void;
 }
 
-export const HistoryPage: React.FC<HistoryPageProps> = ({ onOpenReport }) => {
+export const IstoriyaOtsenok: React.FC<IstoriyaOtsenokProps> = ({ onOpenReport }) => {
   const [items, setItems] = useState<EvaluationItem[]>([]);
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState('');

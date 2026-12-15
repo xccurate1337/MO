@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { UploadCloud, FileText, Trash2, Search, CheckCircle2, Sparkles } from 'lucide-react';
-import { api } from '../services/api';
+import { api } from '../services/zaprosy_k_serveru';
 import { RAGDocument } from '../types';
 
-export const KnowledgeBasePage: React.FC = () => {
+export const BazaZnaniy: React.FC = () => {
   const [documents, setDocuments] = useState<RAGDocument[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isUploading, setIsUploading] = useState(false);

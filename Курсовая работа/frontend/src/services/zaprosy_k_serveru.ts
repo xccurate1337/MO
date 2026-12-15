@@ -23,7 +23,8 @@ export class ApiError extends Error {
   }
 }
 
-async function requestJson<T>(
+// Общая функция для отправки запросов на сервер и обработки ошибок
+async function zaprositJson<T>(
   path: string,
   options: RequestInit = {},
   fallbackMessage = 'Ошибка обращения к серверу',
@@ -90,15 +91,15 @@ async function requestJson<T>(
 
 export const api = {
   async getSystemStatus(): Promise<SystemStatus> {
-    return requestJson<SystemStatus>('/system/status', {}, 'Ошибка получения статуса системы', 5000);
+    return zaprositJson<SystemStatus>('/system/status', {}, 'Ошибка получения статуса системы', 5000);
   },
 
   async getDashboardStats(): Promise<DashboardStats> {
-    return requestJson<DashboardStats>('/dashboard/stats', {}, 'Ошибка загрузки статистики дашборда');
+    return zaprositJson<DashboardStats>('/dashboard/stats', {}, 'Ошибка загрузки статистики дашборда');
   },
 
   async predictSingle(data: Record<string, any>): Promise<ScoringResult> {
-    return requestJson<ScoringResult>(
+    return zaprositJson<ScoringResult>(
       '/scoring/predict',
       {
         method: 'POST',
@@ -115,7 +116,7 @@ export const api = {
     formData.append('file', file);
     if (modelName) formData.append('model_name', modelName);
 
-    return requestJson<any>(
+    return zaprositJson<any>(
       '/scoring/batch',
       {
         method: 'POST',
@@ -135,7 +136,7 @@ export const api = {
   },
 
   async getModelAnalytics(): Promise<ModelAnalytics> {
-    return requestJson<ModelAnalytics>('/models/analytics', {}, 'Ошибка загрузки аналитики моделей');
+    return zaprositJson<ModelAnalytics>('/models/analytics', {}, 'Ошибка загрузки аналитики моделей');
   },
 
   async getHistory(params?: { search?: string; risk?: string; limit?: number; offset?: number }): Promise<{
@@ -148,7 +149,7 @@ export const api = {
     if (params?.limit) query.append('limit', params.limit.toString());
     if (params?.offset) query.append('offset', params.offset.toString());
 
-    return requestJson<{ total: number; items: EvaluationItem[] }>(
+    return zaprositJson<{ total: number; items: EvaluationItem[] }>(
       `/history?${query.toString()}`,
       {},
       'Ошибка загрузки истории оценок'
@@ -156,7 +157,7 @@ export const api = {
   },
 
   async getEvaluationDetail(id: number): Promise<EvaluationItem> {
-    return requestJson<EvaluationItem>(`/history/${id}`, {}, 'Ошибка загрузки отчёта оценки');
+    return zaprositJson<EvaluationItem>(`/history/${id}`, {}, 'Ошибка загрузки отчёта оценки');
   },
 
   getHistoryExportUrl(): string {
@@ -164,13 +165,13 @@ export const api = {
   },
 
   async getRAGDocuments(): Promise<RAGDocument[]> {
-    return requestJson<RAGDocument[]>('/rag/documents', {}, 'Ошибка загрузки документов базы знаний');
+    return zaprositJson<RAGDocument[]>('/rag/documents', {}, 'Ошибка загрузки документов базы знаний');
   },
 
   async uploadRAGDocument(file: File): Promise<RAGDocument> {
     const formData = new FormData();
     formData.append('file', file);
-    return requestJson<RAGDocument>(
+    return zaprositJson<RAGDocument>(
       '/rag/upload',
       {
         method: 'POST',
@@ -182,7 +183,7 @@ export const api = {
   },
 
   async deleteRAGDocument(id: number): Promise<void> {
-    await requestJson<any>(
+    await zaprositJson<any>(
       `/rag/documents/${id}`,
       { method: 'DELETE' },
       'Ошибка удаления документа'
@@ -190,7 +191,7 @@ export const api = {
   },
 
   async testRAGQuery(query: string): Promise<any> {
-    return requestJson<any>(
+    return zaprositJson<any>(
       '/rag/query',
       {
         method: 'POST',
@@ -202,7 +203,7 @@ export const api = {
   },
 
   async sendChatMessage(messages: { role: string; content: string }[], mlContext?: any, modelName?: string): Promise<any> {
-    return requestJson<any>(
+    return zaprositJson<any>(
       '/ai/chat',
       {
         method: 'POST',
@@ -215,11 +216,11 @@ export const api = {
   },
 
   async getSettings(): Promise<Record<string, string>> {
-    return requestJson<Record<string, string>>('/settings', {}, 'Ошибка загрузки настроек');
+    return zaprositJson<Record<string, string>>('/settings', {}, 'Ошибка загрузки настроек');
   },
 
   async updateSettings(data: Record<string, string>): Promise<void> {
-    await requestJson<any>(
+    await zaprositJson<any>(
       '/settings',
       {
         method: 'POST',

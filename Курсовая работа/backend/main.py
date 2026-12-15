@@ -4,8 +4,8 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse
-from .database.db import init_db
-from .api.routes import router
+from .database.baza_dannyh import sozdat_tablicy_bd
+from .api.marshruty_api import marshrutizator
 
 app = FastAPI(
     title="VEYRA Credit Risk Assessment API",
@@ -22,18 +22,20 @@ app.add_middleware(
 )
 
 
+# Запуск сервера и проверка базы данных при старте
 @app.on_event("startup")
-def on_startup():
+def zapusk_servera():
     print("VEYRA Backend starting up...")
-    init_db()
+    sozdat_tablicy_bd()
     print("Database verified and ready.")
 
 
-app.include_router(router)
+app.include_router(marshrutizator)
 
 
+# Обработка ошибок базы данных SQLite
 @app.exception_handler(sqlite3.Error)
-async def sqlite_exception_handler(request: Request, exc: sqlite3.Error):
+async def obrabotka_oshibki_bd(request: Request, exc: sqlite3.Error):
     return JSONResponse(
         status_code=503,
         content={
@@ -49,14 +51,14 @@ if os.path.exists(FRONTEND_DIST):
     app.mount("/assets", StaticFiles(directory=os.path.join(FRONTEND_DIST, "assets")), name="assets")
 
     @app.get("/{full_path:path}")
-    def serve_spa(full_path: str):
+    def otdat_frontend(full_path: str):
         file_path = os.path.join(FRONTEND_DIST, full_path)
         if full_path and os.path.exists(file_path) and os.path.isfile(file_path):
             return FileResponse(file_path)
         return FileResponse(os.path.join(FRONTEND_DIST, "index.html"))
 else:
     @app.get("/")
-    def root():
+    def glavnaya_stranitsa():
         return {
             "message": "VEYRA Credit Risk API is running",
             "docs_url": "/docs",

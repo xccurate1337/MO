@@ -12,10 +12,10 @@ import {
   BarChart,
   Bar
 } from 'recharts';
-import { api } from '../services/api';
+import { api } from '../services/zaprosy_k_serveru';
 import { ModelAnalytics } from '../types';
 
-export const AnalyticsPage: React.FC = () => {
+export const AnalitikaModeley: React.FC = () => {
   const [data, setData] = useState<ModelAnalytics | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

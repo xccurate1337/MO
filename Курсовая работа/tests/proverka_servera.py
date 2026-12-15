@@ -7,12 +7,13 @@ if BASE_DIR not in sys.path:
 
 from fastapi.testclient import TestClient
 from backend.main import app
-from backend.rag.rag_engine import rag_engine
+from backend.rag.poisk_po_dokumentam import poiskovik
 
 client = TestClient(app)
 
 
-def test_system_status():
+# Проверка статуса сервера и загрузки моделей
+def test_status_sistemy():
     response = client.get("/api/system/status")
     assert response.status_code == 200
     data = response.json()
@@ -20,7 +21,8 @@ def test_system_status():
     assert "CatBoostClassifier" in data["models_loaded"]
 
 
-def test_dashboard_stats():
+# Проверка статистики дашборда
+def test_statistika_dashborda():
     response = client.get("/api/dashboard/stats")
     assert response.status_code == 200
     data = response.json()
@@ -29,7 +31,8 @@ def test_dashboard_stats():
     assert len(data["risk_distribution"]) == 3
 
 
-def test_model_analytics():
+# Проверка аналитики и метрик моделей
+def test_analitika_modeley():
     response = client.get("/api/models/analytics")
     assert response.status_code == 200
     data = response.json()
@@ -38,7 +41,8 @@ def test_model_analytics():
     assert "global_shap" in data
 
 
-def test_single_scoring():
+# Проверка расчёта процента дефолта для одного клиента
+def test_otsenka_odnogo_klienta():
     payload = {
         "borrower_name": "Тестовый Заёмщик",
         "LIMIT_BAL": 120000,
@@ -61,13 +65,15 @@ def test_single_scoring():
     assert len(data["shap_factors"]) > 0
 
 
-def test_rag_search():
-    results = rag_engine.query("Базель дефолт риск", top_k=2)
+# Проверка поиска по базе знаний (RAG)
+def test_poisk_po_baze_znaniy():
+    results = poiskovik.naiti_pohozhie_fragmenty("Базель дефолт риск", top_k=2)
     assert len(results) > 0
     assert "credit_risk_regulations_basel.txt" in [r["filename"] for r in results]
 
 
-def test_history_list():
+# Проверка списка истории оценок
+def test_istoriya_otsenok():
     response = client.get("/api/history?limit=10")
     assert response.status_code == 200
     data = response.json()
@@ -77,16 +83,16 @@ def test_history_list():
 
 if __name__ == "__main__":
     print("Running quick test suite...")
-    test_system_status()
-    print("[OK] test_system_status passed")
-    test_dashboard_stats()
-    print("[OK] test_dashboard_stats passed")
-    test_model_analytics()
-    print("[OK] test_model_analytics passed")
-    test_single_scoring()
-    print("[OK] test_single_scoring passed")
-    test_rag_search()
-    print("[OK] test_rag_search passed")
-    test_history_list()
-    print("[OK] test_history_list passed")
+    test_status_sistemy()
+    print("[OK] test_status_sistemy passed")
+    test_statistika_dashborda()
+    print("[OK] test_statistika_dashborda passed")
+    test_analitika_modeley()
+    print("[OK] test_analitika_modeley passed")
+    test_otsenka_odnogo_klienta()
+    print("[OK] test_otsenka_odnogo_klienta passed")
+    test_poisk_po_baze_znaniy()
+    print("[OK] test_poisk_po_baze_znaniy passed")
+    test_istoriya_otsenok()
+    print("[OK] test_istoriya_otsenok passed")
     print("All backend tests PASSED!")

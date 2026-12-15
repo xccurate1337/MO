@@ -2,13 +2,13 @@ import React from 'react';
 import { X, Bot, ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import { EvaluationItem } from '../types';
 
-interface EvaluationModalProps {
+interface OknoPodrobnosteiOtsenkiProps {
   item: EvaluationItem | null;
   onClose: () => void;
   onExplainWithAI: (item: EvaluationItem) => void;
 }
 
-export const EvaluationModal: React.FC<EvaluationModalProps> = ({ item, onClose, onExplainWithAI }) => {
+export const OknoPodrobnosteiOtsenki: React.FC<OknoPodrobnosteiOtsenkiProps> = ({ item, onClose, onExplainWithAI }) => {
   if (!item) return null;
 
   const isLow = item.risk_category === 'Низкий';

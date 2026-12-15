@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { Save, CheckCircle2, Server, Sliders, Cpu, RefreshCw } from 'lucide-react';
-import { api } from '../services/api';
+import { api } from '../services/zaprosy_k_serveru';
 import { SystemStatus } from '../types';
 
-interface SettingsPageProps {
+interface NastroikiSistemyProps {
   status: SystemStatus | null;
   onRefreshStatus: () => void;
 }
 
-export const SettingsPage: React.FC<SettingsPageProps> = ({ status, onRefreshStatus }) => {
+export const NastroikiSistemy: React.FC<NastroikiSistemyProps> = ({ status, onRefreshStatus }) => {
   const [settings, setSettings] = useState({
     threshold_low: '0.20',
     threshold_high: '0.45',

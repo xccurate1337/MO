@@ -37,7 +37,7 @@ interface ActiveSliceMove {
   angle: number;
 }
 
-export const HeroMetallicObject: React.FC = () => {
+export const TrehmernayaFigura: React.FC = () => {
   const mountRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {

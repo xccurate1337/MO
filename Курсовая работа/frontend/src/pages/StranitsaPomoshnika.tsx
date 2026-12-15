@@ -1,15 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Send, Trash2, Sparkles, FileText, BookOpen } from 'lucide-react';
-import { api } from '../services/api';
+import { api } from '../services/zaprosy_k_serveru';
 import { ChatMessage, EvaluationItem, SystemStatus } from '../types';
 
-interface AssistantPageProps {
+interface StranitsaPomoshnikaProps {
   activeContext: EvaluationItem | null;
   onClearContext: () => void;
   status: SystemStatus | null;
 }
 
-export const AssistantPage: React.FC<AssistantPageProps> = ({
+export const StranitsaPomoshnika: React.FC<StranitsaPomoshnikaProps> = ({
   activeContext,
   onClearContext,
   status

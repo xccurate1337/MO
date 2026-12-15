@@ -8,15 +8,17 @@ os.makedirs(DB_DIR, exist_ok=True)
 DB_PATH = os.path.join(DB_DIR, "veyra.db")
 
 
-def get_db_connection() -> sqlite3.Connection:
+# Подключение к базе данных SQLite
+def podklyuchenie_k_bd() -> sqlite3.Connection:
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL;")
     return conn
 
 
-def init_db():
-    conn = get_db_connection()
+# Создание таблиц в базе данных при первом запуске
+def sozdat_tablicy_bd():
+    conn = podklyuchenie_k_bd()
     cursor = conn.cursor()
 
     # Создание основных таблиц
@@ -85,12 +87,13 @@ def init_db():
     conn.commit()
     conn.close()
 
-    seed_initial_history()
+    zapolnit_testovuyu_istoriyu()
 
 
-def seed_initial_history():
+# Заполнение истории тестовыми заявками, если база пустая
+def zapolnit_testovuyu_istoriyu():
     """Заполняет историю тестовыми заявками при пустой таблице evaluations."""
-    conn = get_db_connection()
+    conn = podklyuchenie_k_bd()
     cursor = conn.cursor()
     cursor.execute("SELECT COUNT(*) FROM evaluations")
     count = cursor.fetchone()[0]
@@ -158,4 +161,4 @@ def seed_initial_history():
 
 
 if __name__ == "__main__":
-    init_db()
+    sozdat_tablicy_bd()

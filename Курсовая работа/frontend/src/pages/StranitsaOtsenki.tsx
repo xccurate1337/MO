@@ -11,15 +11,15 @@ import {
   HelpCircle,
   Sliders
 } from 'lucide-react';
-import { api } from '../services/api';
+import { api } from '../services/zaprosy_k_serveru';
 import { ScoringResult, EvaluationItem } from '../types';
 
-interface ScoringPageProps {
+interface StranitsaOtsenkiProps {
   onExplainWithAI: (item: EvaluationItem) => void;
   onEvaluationSuccess: () => void;
 }
 
-export const ScoringPage: React.FC<ScoringPageProps> = ({ onExplainWithAI, onEvaluationSuccess }) => {
+export const StranitsaOtsenki: React.FC<StranitsaOtsenkiProps> = ({ onExplainWithAI, onEvaluationSuccess }) => {
   const [mode, setMode] = useState<'manual' | 'batch'>('manual');
   const [selectedModel, setSelectedModel] = useState<string>('CatBoostClassifier');
 
