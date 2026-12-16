@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+*.pyo
+.git/
+*.log
+*.docx
+*.bat
+F5-TTS/
+docs/
+tests/
+lab1_rag_evaluation/
+config/
+data/avatar_data/temp/
+data/avatar_data/outputs/
+data/avatar_data/uploads/

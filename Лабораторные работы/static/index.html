@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Open WebUI — Высокоточный AI-интерфейс в эстетике Linear Midnight Precision">
+  <title>Open WebUI — Linear Midnight Precision</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+  <script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+  <link rel="stylesheet" href="/static/index.css?v=5.8">
+</head>
+<body class="theme-linear">
+  <div class="app-layout" id="app-layout">
+
+    <aside class="sidebar" id="sidebar">
+
+      <div class="sidebar-header">
+        <div class="brand">
+          <svg class="brand-logo-svg" width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M4 19L11 5H15L8 19H4Z" fill="#E4F222"/>
+            <path d="M12 19L19 5H21L14 19H12Z" fill="#E4F222" fill-opacity="0.85"/>
+          </svg>
+          <span class="brand-title">Open WebUI</span>
+        </div>
+        <button class="btn-icon btn-collapse-v1" id="btn-collapse-sidebar" title="Свернуть боковую панель (<<)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="11 17 6 12 11 7"></polyline>
+            <polyline points="18 17 13 12 18 7"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <div class="sidebar-action">
+        <button class="btn-new-chat" id="btn-new-chat" title="Создать новый чат (Ctrl+N)">
+          <div class="btn-new-chat-left">
+            <span class="btn-new-chat-icon">+</span>
+            <span class="btn-new-chat-text">Новый чат</span>
+          </div>
+          <kbd class="kbd-badge">Ctrl+N</kbd>
+        </button>
+      </div>
+
+      <div class="sidebar-modes-list" id="sidebar-modes-list">
+        <button class="sidebar-mode-item active" id="btn-section-rag" onclick="switchSection('rag')" title="Текстовый чат и локальные модели">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span class="mode-label">Чат</span>
+        </button>
+        <button class="sidebar-mode-item" id="btn-section-mm" onclick="switchSection('multimodal')" title="Распознавание изображений YOLO">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          <span class="mode-label">Изображения</span>
+        </button>
+        <button class="sidebar-mode-item" id="btn-section-avatar" onclick="switchSection('avatar')" title="Генерация видеоаватара (LTX-Video + LatentSync)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span class="mode-label">Видео / Аватар</span>
+        </button>
+      </div>
+
+      <div class="sidebar-history-container">
+
+        <div class="sidebar-pane active" id="pane-sidebar-rag">
+          <div class="sidebar-scrollable">
+            <div class="chat-history-list" id="chat-history-list"></div>
+          </div>
+        </div>
+
+        <div class="sidebar-pane" id="pane-sidebar-mm" style="display: none;">
+          <div class="sidebar-history-head">
+            <span class="history-head-title">СЕССИИ YOLO</span>
+            <span class="mm-count-badge" id="mm-chats-count">0</span>
+          </div>
+          <div class="sidebar-scrollable">
+            <div class="chat-history-list" id="mm-chat-history-list"></div>
+          </div>
+        </div>
+
+        <div class="sidebar-pane" id="pane-sidebar-avatar" style="display: none;">
+          <div class="sidebar-history-head">
+            <span class="history-head-title">ЧАТЫ АВАТАРА</span>
+            <span class="mm-count-badge avatar-count-badge" id="avatar-jobs-count">0</span>
+          </div>
+          <div class="sidebar-scrollable">
+            <div class="chat-history-list avatar-history-list" id="avatar-history-list">
+              <div class="history-empty-hint">Нет видео-чатов</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-accordions-scroll">
+
+      <div class="sidebar-collapsible-group collapsed" id="group-models">
+        <div class="sidebar-group-header" onclick="toggleSidebarGroup('group-models')">
+          <span class="sidebar-group-title">МОДЕЛИ</span>
+          <svg class="group-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="18 15 12 9 6 15"></polyline>
+          </svg>
+        </div>
+        <div class="sidebar-group-body" id="sidebar-models-list">
+          <div class="sidebar-model-item active" data-model="llama3.2:3b">
+            <div class="sidebar-model-info">
+              <span class="status-dot dot-green"></span>
+              <span class="sidebar-model-name">Llama 3.2:3B</span>
+            </div>
+            <span class="model-status-pill">Готова</span>
+          </div>
+          <div class="sidebar-model-item" data-model="qwen2.5:7b">
+            <div class="sidebar-model-info">
+              <span class="status-dot dot-blue"></span>
+              <span class="sidebar-model-name">Qwen2.5:7B</span>
+            </div>
+            <span class="model-status-pill">Готова</span>
+          </div>
+          <div class="sidebar-model-item" data-model="gemma3:4b">
+            <div class="sidebar-model-info">
+              <span class="status-dot dot-purple"></span>
+              <span class="sidebar-model-name">Gemma3:4B</span>
+            </div>
+            <span class="model-status-pill">Готова</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-collapsible-group collapsed" id="group-services">
+        <div class="sidebar-group-header" onclick="toggleSidebarGroup('group-services')">
+          <span class="sidebar-group-title">СЕРВИСЫ</span>
+          <svg class="group-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="18 15 12 9 6 15"></polyline>
+          </svg>
+        </div>
+        <div class="sidebar-group-body">
+          <div class="sidebar-service-item" id="status-ollama" title="Ollama LLM Engine">
+            <span class="status-dot dot-green" id="dot-ollama"></span>
+            <span class="service-name">Ollama</span>
+          </div>
+          <div class="sidebar-service-item" id="status-rag" title="pgvector RAG Retrieval Core">
+            <span class="status-dot dot-green" id="dot-rag"></span>
+            <span class="service-name">RAG</span>
+          </div>
+          <div class="sidebar-service-item" id="status-postgres" title="PostgreSQL Vector DB">
+            <span class="status-dot dot-gray" id="dot-postgres"></span>
+            <span class="service-name">pgvector</span>
+          </div>
+          <div class="sidebar-service-item" id="status-yolo" title="Ultralytics YOLO Vision">
+            <span class="status-dot dot-green" id="dot-yolo"></span>
+            <span class="service-name">YOLO</span>
+          </div>
+          <div class="sidebar-service-item" id="status-tts" title="F5-TTS Voice Server">
+            <span class="status-dot dot-green" id="dot-tts"></span>
+            <span class="service-name">TTS</span>
+          </div>
+          <div class="sidebar-service-item" id="status-ltx" title="Lightricks LTX-Video v0.9.1 Motion Engine">
+            <span class="status-dot dot-gray" id="dot-ltx"></span>
+            <span class="service-name">LTX-Video</span>
+          </div>
+          <div class="sidebar-service-item" id="status-latentsync" title="ByteDance LatentSync LipSync Engine">
+            <span class="status-dot dot-gray" id="dot-latentsync"></span>
+            <span class="service-name">LatentSync</span>
+          </div>
+        </div>
+      </div>
+      </div>
+
+      <div class="sidebar-footer-linear">
+        <div class="sidebar-status-bottom">
+          <span class="status-dot dot-green" id="sidebar-overall-status-dot"></span>
+          <span class="status-bottom-text" id="sidebar-overall-status-text">Все системы в порядке</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="chat-workspace" id="chat-workspace">
+
+      <header class="chat-header">
+        <div class="header-left">
+          <button class="btn-icon mobile-only" id="btn-mobile-sidebar-toggle" title="Открыть боковую панель">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+
+          <div class="header-model-pill" id="header-model-dropdown-trigger" title="Выбор активной модели">
+            <span class="status-dot dot-green" id="header-model-dot" title="Ollama активна"></span>
+            <span class="header-model-name" id="header-active-model-name">Llama 3.2:3B</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            <div class="header-model-dropdown" id="header-model-dropdown">
+              <div class="header-model-opt active" data-model="llama3.2:3b"><span class="status-dot dot-green"></span><span>llama3.2:3b</span></div>
+              <div class="header-model-opt" data-model="qwen2.5:7b"><span class="status-dot dot-blue"></span><span>qwen2.5:7b</span></div>
+              <div class="header-model-opt" data-model="gemma3:4b"><span class="status-dot dot-purple"></span><span>gemma3:4b</span></div>
+            </div>
+          </div>
+
+          <select id="select-chat-model" style="display:none;">
+            <option value="llama3.2:3b">llama3.2:3b</option>
+            <option value="qwen2.5:7b">qwen2.5:7b</option>
+            <option value="gemma3:4b">gemma3:4b</option>
+          </select>
+          <h1 class="header-title" id="chat-title" style="display:none;">Новый диалог</h1>
+        </div>
+
+        <div class="header-right">
+          <button class="btn-header-action" id="btn-header-search" title="Поиск в истории (Ctrl+F)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </button>
+
+          <button class="btn-header-action" id="btn-header-history" title="История диалогов" onclick="document.getElementById('btn-collapse-sidebar').click()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+          </button>
+
+          <div class="header-more-wrap">
+            <button class="btn-header-more" id="btn-header-more" title="Дополнительные действия">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="1.5"></circle>
+                <circle cx="19" cy="12" r="1.5"></circle>
+                <circle cx="5" cy="12" r="1.5"></circle>
+              </svg>
+            </button>
+            <div class="header-dropdown-menu" id="header-dropdown-menu">
+              <button class="dropdown-item" id="menu-item-export">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Экспорт диалога (.md)</span>
+              </button>
+              <button class="dropdown-item" id="menu-item-kb">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                <span>База знаний (pgvector)</span>
+              </button>
+              <button class="dropdown-item" id="menu-item-settings">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0 1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span>Настройки системы</span>
+              </button>
+              <div class="dropdown-divider"></div>
+              <button class="dropdown-item dropdown-item-danger" id="menu-item-clear">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+                <span>Очистить диалог</span>
+              </button>
+            </div>
+          </div>
+
+          <div style="display:none;">
+            <button id="btn-header-kb"></button>
+            <button id="btn-open-settings"></button>
+            <button id="btn-export-chat"></button>
+            <button id="btn-clear-chat"></button>
+            <span id="badge-active-mode"></span>
+            <span id="badge-active-model"></span>
+            <span id="badge-active-k"></span>
+            <div id="quick-mode-pill"></div>
+            <div id="header-search-bar"><input type="text" id="header-search-input" /></div>
+          </div>
+        </div>
+      </header>
+
+      <section class="messages-container" id="messages-container">
+
+        <div class="welcome-hero" id="welcome-hero">
+          <div class="welcome-center-brand">
+            <svg class="welcome-logo-svg" width="48" height="48" viewBox="0 0 24 24" fill="none">
+              <path d="M4 19L11 5H15L8 19H4Z" fill="#E4F222"/>
+              <path d="M12 19L19 5H21L14 19H12Z" fill="#E4F222" fill-opacity="0.85"/>
+            </svg>
+            <h2 class="welcome-title">Привет!</h2>
+            <p class="welcome-subtitle">Чем могу помочь сегодня?</p>
+          </div>
+
+          <div class="quick-prompts-row">
+            <button class="quick-card-v1 prompt-card" id="card-ask-question" data-prompt="Расскажи о возможностях Open WebUI">
+              <div class="quick-card-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </div>
+              <div class="quick-card-content">
+                <div class="quick-card-title">Задать вопрос</div>
+                <div class="quick-card-desc">Получите развернутый ответ на любой вопрос</div>
+              </div>
+              <div class="quick-card-arrow">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+              </div>
+            </button>
+
+            <button class="quick-card-v1" id="card-recognize-img" onclick="switchSection('multimodal')">
+              <div class="quick-card-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              </div>
+              <div class="quick-card-content">
+                <div class="quick-card-title">Распознать изображение</div>
+                <div class="quick-card-desc">Загрузите картинку и узнайте, что на ней</div>
+              </div>
+              <div class="quick-card-arrow">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+              </div>
+            </button>
+
+            <button class="quick-card-v1" id="card-create-video" onclick="switchSection('avatar')">
+              <div class="quick-card-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              </div>
+              <div class="quick-card-content">
+                <div class="quick-card-title">Создать видео</div>
+                <div class="quick-card-desc">Сгенерируйте видео по текстовому описанию</div>
+              </div>
+              <div class="quick-card-arrow">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+              </div>
+            </button>
+          </div>
+        </div>
+
+      </section>
+
+      <footer class="input-area">
+        <div class="input-container-linear">
+
+          <input type="file" id="input-direct-doc" accept=".txt,.md,.pdf" style="display:none;" />
+          <input type="file" id="input-direct-img" accept="image/*" style="display:none;" />
+
+          <div class="input-row-linear">
+
+            <div class="input-btn-wrap">
+              <button type="button" class="btn-input-linear" id="btn-input-more" title="Дополнительные возможности">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+              <div class="input-popover-menu" id="input-more-popover">
+                <button type="button" class="popover-item" id="btn-popover-upload-doc">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                  <span>Загрузить документ в RAG</span>
+                </button>
+                <button type="button" class="popover-item" id="btn-popover-open-kb">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                  <span>База знаний (документы)</span>
+                </button>
+                <button type="button" class="popover-item" id="btn-popover-system-prompt">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                  <span>Системный промпт LLM</span>
+                </button>
+                <button type="button" class="popover-item" id="btn-mic-input">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                  <span>Голосовой ввод</span>
+                </button>
+              </div>
+            </div>
+
+            <button type="button" class="btn-input-linear" id="btn-input-attach-doc" title="Прикрепить текстовый документ (.txt, .md)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+            </button>
+
+            <button type="button" class="btn-input-linear" id="btn-input-attach-img" title="Загрузить изображение для распознавания объектов">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            </button>
+
+            <div class="input-divider-linear"></div>
+
+            <textarea
+              id="prompt-input"
+              class="linear-textarea"
+              placeholder="Написать сообщение..."
+              rows="1"
+            ></textarea>
+
+            <div class="input-btn-wrap">
+              <button type="button" class="btn-input-linear" id="btn-input-gen-settings" title="Параметры генерации (RAG / Direct / Top-K)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+              </button>
+              <div class="input-popover-menu gen-settings-popover" id="gen-settings-popover">
+                <div class="popover-header">Параметры генерации</div>
+                <div class="popover-row">
+                  <span class="popover-label">Режим:</span>
+                  <div class="popover-toggle-group">
+                    <button type="button" class="popover-toggle-btn active" id="quick-mode-rag">RAG</button>
+                    <button type="button" class="popover-toggle-btn" id="quick-mode-direct">Прямой</button>
+                  </div>
+                </div>
+                <div class="popover-row">
+                  <span class="popover-label">Чанков (Top-K):</span>
+                  <div class="popover-slider-wrap">
+                    <input type="range" id="quick-slider-k" min="1" max="10" step="1" value="5" class="cyber-slider" />
+                    <span class="popover-k-val" id="quick-slider-k-val">5</span>
+                  </div>
+                </div>
+                <div class="popover-row">
+                  <span class="popover-label">Источники в ответе:</span>
+                  <label class="cyber-toggle">
+                    <input type="checkbox" id="quick-toggle-citations" checked />
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <button type="button" class="btn-linear-send" id="btn-send" title="Отправить сообщение (Enter)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="input-status-footer">
+          <div class="status-footer-left">
+            <span class="status-dot dot-green"></span>
+            <span class="status-footer-text">Все системы в порядке</span>
+          </div>
+          <div class="status-footer-right">
+            <span class="tokens-count" id="tokens-count">0 tokens</span>
+          </div>
+        </div>
+      </footer>
+    </main>
+
+    <main class="chat-workspace multimodal-workspace" id="multimodal-workspace" style="display: none;">
+
+      <header class="chat-header">
+        <div class="header-left">
+          <button class="btn-icon" id="btn-mm-mobile-sidebar-toggle" title="Переключить панель">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/>
+            </svg>
+          </button>
+
+          <div class="header-title-container">
+            <div class="mm-title-row">
+              <h1 class="header-title" id="mm-chat-title">Мультимодальный анализ</h1>
+              <button type="button" class="btn-icon-subtle" id="btn-mm-rename-chat" title="Переименовать сессию">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="header-right">
+
+          <button type="button" class="btn-header-tool" id="btn-mm-sample-test" title="Загрузить тестовое фото с людьми и автобусом (bus.jpg)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <span class="btn-label-desktop">Тест bus.jpg</span>
+          </button>
+
+          <div class="badge-pill" id="badge-yolo-device" title="Модель и активное вычислительное устройство">
+            <span class="badge-glow-dot"></span>
+            <span id="badge-yolo-device-text">YOLO-World · CPU</span>
+          </div>
+
+          <div class="header-divider"></div>
+
+          <button type="button" class="btn-header-action btn-danger-action" id="btn-mm-delete-chat" title="Удалить текущую сессию">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <section class="messages-container mm-messages-container" id="mm-messages-container">
+
+        <div class="welcome-hero mm-welcome-hero" id="mm-welcome-hero">
+          <div class="welcome-badge">
+            <span class="welcome-badge-dot"></span>
+            <span>YOLO-WORLD V2 · OPEN VOCABULARY</span>
+          </div>
+
+          <p class="welcome-desc">
+            Локальное распознавание объектов по текстовому описанию и визуальный анализ снимков без передачи данных сторонним сервисам.
+          </p>
+
+          <div class="mm-dropzone-card" id="mm-dropzone">
+            <input type="file" id="mm-file-input" accept="image/*" style="display: none;" />
+            <div class="dropzone-idle-view" id="dropzone-idle">
+              <div class="dropzone-icon">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                  <circle cx="8.5" cy="8.5" r="1.5"/>
+                  <polyline points="21 15 16 10 5 21"/>
+                </svg>
+              </div>
+              <div class="dropzone-main-text">
+                Перетащите изображение сюда или <button type="button" class="btn-inline-upload" id="btn-browse-file">выберите файл</button>
+              </div>
+              <div class="dropzone-sub-text">
+                Поддерживаются форматы JPG, PNG, WEBP, BMP до 20 МБ · Локальная обработка
+              </div>
+            </div>
+
+            <div class="staged-file-card" id="staged-file-card" style="display: none;">
+              <div class="staged-thumb-wrap">
+                <img id="staged-img-preview" src="" alt="Предпросмотр" />
+              </div>
+              <div class="staged-meta">
+                <div class="staged-filename" id="staged-filename">image.jpg</div>
+                <div class="staged-info-row">
+                  <span class="staged-size" id="staged-size">0 KB</span>
+                  <span class="staged-dot">·</span>
+                  <span class="staged-dims" id="staged-dims">загрузка...</span>
+                </div>
+
+                <div class="staged-qa-prompt" id="staged-qa-prompt-wrap" style="display: none;">
+                  <label class="staged-qa-label">Вопрос к изображению:</label>
+                  <input type="text" id="staged-qa-input" class="cyber-input" placeholder="Например: «Сколько человек на фотографии?» или «Что на столе?»" />
+                </div>
+              </div>
+              <div class="staged-actions">
+                <button type="button" class="btn-icon staged-remove-btn" id="btn-remove-staged" title="Отменить выбор"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+                <button type="button" class="btn-cyber-primary btn-run-detect" id="btn-launch-analysis">
+                  <span id="btn-launch-text">Распознать</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="mm-quick-presets">
+            <span class="presets-label">Быстрый тест:</span>
+            <button type="button" class="preset-chip" id="btn-quick-bus">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              <span>Тестовый снимок bus.jpg (люди и автобус)</span>
+            </button>
+          </div>
+        </div>
+
+      </section>
+
+      <footer class="input-area mm-input-area" id="mm-bottom-input-bar">
+        <div class="input-container-linear mm-input-container">
+
+          <div class="mm-staged-mini-bar" id="mm-staged-mini-bar" style="display: none;">
+            <div class="mini-thumb-box">
+              <img id="mini-staged-thumb" src="" alt="" />
+            </div>
+            <div class="mini-meta">
+              <span class="mini-filename" id="mini-staged-name">file.jpg</span>
+              <span class="mini-size" id="mini-staged-size">0 KB</span>
+            </div>
+            <button type="button" class="mini-remove-btn" id="btn-mini-remove" title="Убрать файл"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+          </div>
+
+          <div class="input-row-linear mm-input-row">
+            <input type="file" id="mm-bottom-file-input" accept="image/*" style="display: none;" />
+            <button type="button" class="btn-input-linear" id="btn-mm-attach" title="Прикрепить изображение">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+              </svg>
+            </button>
+
+            <div class="input-divider-linear"></div>
+
+            <textarea
+              id="mm-prompt-input"
+              class="linear-textarea"
+              placeholder="Задайте вопрос к снимку или отправьте изображение для детекции..."
+              rows="1"
+            ></textarea>
+
+            <button type="button" class="btn-linear-send" id="btn-mm-send" title="Запустить анализ">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            </button>
+          </div>
+        </div>
+      </footer>
+
+    </main>
+
+    <main class="chat-workspace avatar-workspace" id="avatar-workspace" style="display: none;">
+
+      <header class="chat-header">
+        <div class="header-left">
+          <button class="btn-icon" id="btn-avatar-mobile-sidebar-toggle" title="Переключить панель">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/>
+            </svg>
+          </button>
+
+          <div class="header-title-container">
+            <div class="mm-title-row">
+              <h1 class="header-title" id="avatar-chat-title">Новый видео-чат</h1>
+              <button type="button" class="btn-icon-subtle" id="btn-avatar-rename-chat" title="Переименовать видео-чат">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <button type="button" class="btn-header-action btn-danger-action" id="btn-avatar-delete-chat" title="Удалить текущий видео-чат">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <section class="messages-container mm-messages-container avatar-messages-container" id="avatar-messages-container">
+
+        <div class="avatar-chat-stream" id="avatar-chat-stream"></div>
+
+        <div class="welcome-hero mm-welcome-hero" id="avatar-welcome-hero">
+          <div class="welcome-badge">
+            <span class="welcome-badge-dot"></span>
+            <span>F5-TTS · AI VIDEO AVATAR</span>
+          </div>
+
+          <h2 class="welcome-title">Видео / Аватар</h2>
+          <p class="welcome-desc">
+            Прикрепите портретное фото, выберите голос и введите реплику для генерации говорящего аватара в формате обычного диалога.
+          </p>
+
+          <div class="mm-dropzone" id="avatar-welcome-dropzone">
+            <div class="mm-dropzone-idle">
+              <div class="dropzone-icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              </div>
+              <p class="drop-main-text">Перетащите портретное фото сюда или <span class="browse-link" id="btn-avatar-browse">выберите файл</span></p>
+              <p class="drop-sub-text">Поддерживаются форматы JPG, PNG, WEBP · Лицо анфас от 256×256 px</p>
+            </div>
+          </div>
+
+          <div class="mm-quick-presets">
+            <span class="presets-label">Быстрый старт:</span>
+            <button type="button" class="preset-chip" id="btn-avatar-quick-sample">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <span>Тестовое фото (образец лица)</span>
+            </button>
+          </div>
+        </div>
+
+      </section>
+
+      <footer class="input-area mm-input-area" id="avatar-bottom-input-bar">
+        <div class="input-container-linear mm-input-container">
+
+          <div class="mm-staged-mini-bar" id="avatar-staged-mini-bar" style="display: none;">
+            <div class="mini-thumb-box">
+              <img id="avatar-mini-thumb" src="" alt="" />
+            </div>
+            <div class="mini-meta">
+              <span class="mini-filename" id="avatar-mini-name">portrait.jpg</span>
+              <span class="mini-size" id="avatar-mini-status">Проверка фото...</span>
+            </div>
+            <button type="button" class="mini-remove-btn" id="btn-avatar-mini-remove" title="Убрать фото">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+
+          <div class="input-row-linear mm-input-row">
+            <input type="file" id="avatar-file-input" accept="image/jpeg,image/png,image/webp" style="display: none;" />
+            <button type="button" class="btn-input-linear" id="btn-avatar-attach" title="Прикрепить портретное фото">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+              </svg>
+            </button>
+
+            <select id="avatar-voice-select" class="avatar-voice-inline-select" title="Выбор голоса озвучки">
+              <option value="jarvis">Мужской голос</option>
+              <option value="titan_quest">Женский голос</option>
+            </select>
+
+            <div class="input-divider-linear"></div>
+
+            <textarea
+              id="avatar-text-input"
+              class="linear-textarea"
+              placeholder="Напишите реплику для говорящего аватара..."
+              maxlength="1000"
+              rows="1"
+            ></textarea>
+
+            <button type="button" class="btn-linear-send" id="btn-send-avatar" title="Отправить">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            </button>
+          </div>
+        </div>
+      </footer>
+
+    </main>
+
+  </div>
+
+  <div class="modal-overlay" id="modal-settings">
+    <div class="modal-box modal-wide cyber-modal">
+      <div class="modal-header">
+        <div class="modal-title-row">
+          <span class="modal-pixel-badge">[CONFIG]</span>
+          <h3 class="modal-title">Параметры RAG // Системы</h3>
+        </div>
+        <button class="btn-icon modal-close" data-close="modal-settings">&times;</button>
+      </div>
+
+      <div class="modal-tabs-header">
+        <button class="settings-tab-btn active" data-tab="set-tab-rag">RAG & Поиск</button>
+        <button class="settings-tab-btn" data-tab="set-tab-voice">Голос (F5-TTS)</button>
+        <button class="settings-tab-btn" data-tab="set-tab-kb">База знаний</button>
+        <button class="settings-tab-btn" data-tab="set-tab-llm">LLM & Промпт</button>
+      </div>
+
+      <div class="modal-body">
+
+        <div class="settings-tab-content active" id="set-tab-rag">
+          <div class="settings-group">
+            <div class="setting-title-row">
+              <label>Режим работы ассистента</label>
+              <span class="setting-hint">Поиск в pgvector или прямой ответ LLM</span>
+            </div>
+            <div class="mode-selector-cyber">
+              <button class="mode-tab active" id="mode-rag" data-mode="rag">
+                <span class="mode-dot"></span>
+                <span>RAG База знаний</span>
+              </button>
+              <button class="mode-tab" id="mode-direct" data-mode="direct">
+                <span class="mode-dot"></span>
+                <span>Прямой (Ollama)</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="settings-group">
+            <div class="setting-label-row">
+              <label for="slider-top-k">Количество чанков (Top-K):</label>
+              <span class="setting-val-badge" id="val-top-k">5</span>
+            </div>
+            <input type="range" id="slider-top-k" min="1" max="10" step="1" value="5" class="cyber-slider">
+            <div class="slider-scale">
+              <span>1</span><span>3</span><span>5</span><span>7</span><span>10</span>
+            </div>
+          </div>
+
+          <div class="settings-group">
+            <div class="setting-label-row">
+              <label for="slider-distance">Порог косинусной дистанции:</label>
+              <span class="setting-val-badge" id="val-distance">1.50</span>
+            </div>
+            <input type="range" id="slider-distance" min="0.3" max="2.0" step="0.05" value="1.50" class="cyber-slider">
+            <div class="slider-scale">
+              <span>0.3 (строго)</span><span>1.0</span><span>1.5 (стандарт)</span><span>2.0 (все)</span>
+            </div>
+          </div>
+
+          <div class="settings-group">
+            <label for="select-embed-model">Модель векторных эмбеддингов:</label>
+            <select id="select-embed-model" class="cyber-select">
+              <option value="nomic-embed-text">nomic-embed-text (768 dim)</option>
+              <option value="qwen3-embedding:0.6b">qwen3-embedding:0.6b (1024 dim)</option>
+            </select>
+          </div>
+
+          <div class="settings-group toggle-row">
+            <div class="toggle-info">
+              <span class="toggle-title">Отображать источники в ответах</span>
+              <span class="toggle-desc">Показывать карточки с дистанцией и выдержками из pgvector</span>
+            </div>
+            <label class="cyber-switch">
+              <input type="checkbox" id="toggle-citations">
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+
+          <div class="settings-group-footer">
+            <button class="btn-cyber-outline" id="btn-reset-params">Сбросить параметры к умолчаниям</button>
+          </div>
+        </div>
+
+        <div class="settings-tab-content" id="set-tab-voice">
+          <div class="settings-group">
+            <div class="setting-title-row">
+              <label for="select-tts-engine">Движок синтеза речи</label>
+              <span class="setting-hint">Локальная нейросеть или встроенный синтезатор</span>
+            </div>
+            <select class="cyber-select" id="select-tts-engine" disabled>
+              <option value="f5tts" selected>F5-TTS (Локальная нейросеть)</option>
+            </select>
+          </div>
+
+          <div class="settings-group" id="group-f5tts-voice">
+            <div class="setting-title-row">
+              <label for="select-tts-voice">Тембр голоса F5-TTS</label>
+              <span class="setting-hint">Локальные голосовые профили из /voices/</span>
+            </div>
+            <select class="cyber-select" id="select-tts-voice">
+              <option value="jarvis" selected>Мужской голос</option>
+              <option value="titan_quest">Женский голос</option>
+            </select>
+          </div>
+
+          <div class="settings-group toggle-row">
+            <div class="toggle-info">
+              <span class="toggle-title">Автоматическая озвучка ответов</span>
+              <span class="toggle-desc">Воспроизводить голос сразу после завершения генерации текста</span>
+            </div>
+            <label class="cyber-switch">
+              <input type="checkbox" id="toggle-tts-autoplay">
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+
+          <div class="tts-status-card cyber-surface">
+            <div class="tts-card-header">
+              <span class="tts-card-icon">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+              </span>
+              <span class="tts-card-title">F5-TTS Voice Core: Endpoint http://localhost:8000</span>
+            </div>
+            <p class="tts-card-desc">
+              Модель: F5TTS_v1_Base (460M / Vocos 24kHz), запущена в изолированном окружении Python на CPU.
+            </p>
+          </div>
+        </div>
+
+        <div class="settings-tab-content" id="set-tab-kb">
+          <div class="kb-overview-grid">
+            <div class="kb-stat-card cyber-surface">
+              <span class="kb-stat-val" id="stat-docs-count">0</span>
+              <span class="kb-stat-lbl">Документов в базе</span>
+            </div>
+            <div class="kb-stat-card cyber-surface">
+              <span class="kb-stat-val" id="stat-chunks-count">0</span>
+              <span class="kb-stat-lbl">Векторизованных чанков</span>
+            </div>
+          </div>
+
+          <div class="kb-actions-stack">
+            <button class="cyber-action-row" id="btn-open-upload-modal">
+              <div class="action-row-left">
+                <span class="action-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                </span>
+                <div>
+                  <div class="action-name">Загрузить и индексировать документ</div>
+                  <div class="action-sub">Добавление текстовых файлов (.txt, .md) с разбивкой на чанки</div>
+                </div>
+              </div>
+              <span class="action-arrow">→</span>
+            </button>
+
+            <button class="cyber-action-row" id="btn-view-kb-docs">
+              <div class="action-row-left">
+                <span class="action-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                </span>
+                <div>
+                  <div class="action-name">Обзор базы знаний и удаление документов</div>
+                  <div class="action-sub">Список загруженных источников, предпросмотр фрагментов</div>
+                </div>
+              </div>
+              <span class="action-arrow">→</span>
+            </button>
+
+            <button class="cyber-action-row" id="btn-open-retrieval-tester">
+              <div class="action-row-left">
+                <span class="action-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                </span>
+                <div>
+                  <div class="action-name">Тестер векторного поиска (pgvector)</div>
+                  <div class="action-sub">Проверка точности поиска по косинусной дистанции без вызова LLM</div>
+                </div>
+              </div>
+              <span class="action-arrow">→</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="settings-tab-content" id="set-tab-llm">
+          <div class="settings-group">
+            <div class="setting-title-row">
+              <label>Системный промпт ассистента</label>
+              <button class="btn-text-small" id="btn-edit-prompt">Редактировать в модальном окне</button>
+            </div>
+            <div class="prompt-preview cyber-surface" id="prompt-preview-box">
+              Ты — интеллектуальный RAG-ассистент базы знаний. Отвечай подробно, структурированно и только на основании предоставленного контекста.
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-cyber-primary modal-close" data-close="modal-settings">Готово</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-upload">
+    <div class="modal-box cyber-modal">
+      <div class="modal-header">
+        <div class="modal-title-row">
+          <span class="modal-pixel-badge">[UPLOAD]</span>
+          <h3 class="modal-title">Индексация документа в pgvector</h3>
+        </div>
+        <button class="btn-icon modal-close" data-close="modal-upload">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="tabs-control">
+          <button class="tab-btn active" data-tab="tab-upload-file">Файл (.txt / .md)</button>
+          <button class="tab-btn" data-tab="tab-paste-text">Вставить текст</button>
+        </div>
+
+        <div class="tab-content active" id="tab-upload-file">
+          <div class="drop-zone cyber-drop-zone" id="file-drop-zone">
+            <div class="drop-zone-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            </div>
+            <p>Выберите или перетащите файл</p>
+            <span class="file-chosen-name" id="file-chosen-name">Файл не выбран</span>
+            <input type="file" id="input-file-select" accept=".txt,.md,.sql,.csv,.pdf" style="display:none;">
+          </div>
+        </div>
+
+        <div class="tab-content" id="tab-paste-text">
+          <div class="form-group">
+            <label for="input-doc-title">Название документа:</label>
+            <input type="text" id="input-doc-title" class="cyber-input" placeholder="Например: manual.txt">
+          </div>
+          <div class="form-group">
+            <label for="textarea-doc-content">Текст документа:</label>
+            <textarea id="textarea-doc-content" class="cyber-textarea" rows="6" placeholder="Вставьте содержимое для индексации..."></textarea>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="input-chunk-size">Размер чанка (слов):</label>
+            <input type="number" id="input-chunk-size" class="cyber-input" value="800" min="50" max="2000">
+          </div>
+          <div class="form-group">
+            <label for="input-chunk-overlap">Перекрытие (слов):</label>
+            <input type="number" id="input-chunk-overlap" class="cyber-input" value="200" min="0" max="500">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cyber-outline modal-close" data-close="modal-upload">Отмена</button>
+        <button class="btn-cyber-primary" id="btn-submit-indexing">
+          <span class="btn-text">Индексировать в базу</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-docs-list">
+    <div class="modal-box modal-wide cyber-modal">
+      <div class="modal-header">
+        <div class="modal-title-row">
+          <span class="modal-pixel-badge">[DOCS]</span>
+          <h3 class="modal-title">Документы в базе знаний</h3>
+        </div>
+        <button class="btn-icon modal-close" data-close="modal-docs-list">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="docs-table-container">
+          <p class="loading-placeholder">Загрузка документов...</p>
+        </div>
+        <div id="chunks-preview-container" style="display:none; margin-top: 16px;">
+          <h4 id="chunks-preview-title" class="section-subtitle">Чанки документа</h4>
+          <div id="chunks-list-cards" class="chunks-grid"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cyber-primary modal-close" data-close="modal-docs-list">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-tester">
+    <div class="modal-box modal-wide cyber-modal">
+      <div class="modal-header">
+        <div class="modal-title-row">
+          <span class="modal-pixel-badge">[SEARCH]</span>
+          <h3 class="modal-title">Тестирование векторного поиска (pgvector)</h3>
+        </div>
+        <button class="btn-icon modal-close" data-close="modal-tester">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row-tester">
+          <input type="text" id="tester-query-input" class="cyber-input" placeholder="Поисковый запрос для проверки эмбеддингов...">
+          <input type="number" id="tester-k-input" class="cyber-input input-narrow" value="5" min="1" max="10" title="Top-K">
+          <button class="btn-cyber-primary" id="btn-run-tester">Найти</button>
+        </div>
+
+        <div id="tester-results-area" class="tester-results-container">
+          <div class="tester-empty-state">Введите запрос для поиска релевантных чанков</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cyber-primary modal-close" data-close="modal-tester">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-prompt">
+    <div class="modal-box cyber-modal">
+      <div class="modal-header">
+        <div class="modal-title-row">
+          <span class="modal-pixel-badge">[PROMPT]</span>
+          <h3 class="modal-title">Системный промпт LLM</h3>
+        </div>
+        <button class="btn-icon modal-close" data-close="modal-prompt">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <textarea id="textarea-system-prompt" class="cyber-textarea" rows="8"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cyber-outline" id="btn-default-prompt">По умолчанию</button>
+        <button class="btn-cyber-primary" id="btn-save-prompt">Сохранить промпт</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-mm-preview">
+    <div class="modal-box modal-wide cyber-modal mm-preview-modal">
+      <div class="modal-header">
+        <div class="modal-title-row">
+          <span class="modal-pixel-badge">[VIEW]</span>
+          <h3 class="modal-title" id="mm-preview-modal-title">Просмотр изображения</h3>
+        </div>
+        <button class="btn-icon modal-close" data-close="modal-mm-preview">&times;</button>
+      </div>
+      <div class="modal-body mm-preview-modal-body">
+        <img id="mm-preview-modal-img" src="" alt="Детальный просмотр" />
+      </div>
+      <div class="modal-footer">
+        <a id="mm-preview-modal-download" href="#" class="btn-cyber-outline" download>Скачать изображение</a>
+        <button class="btn-cyber-primary modal-close" data-close="modal-mm-preview">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-confirm-delete">
+    <div class="modal-box cyber-modal">
+      <div class="modal-header">
+        <div class="modal-title-row">
+          <span class="modal-pixel-badge">[ALERT]</span>
+          <h3 class="modal-title">Подтверждение удаления</h3>
+        </div>
+        <button class="btn-icon modal-close" data-close="modal-confirm-delete">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-delete-text">Вы действительно хотите удалить эту сессию анализа и все связанные изображения?</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cyber-outline modal-close" data-close="modal-confirm-delete">Отмена</button>
+        <button class="btn-cyber-primary btn-danger-action" id="btn-confirm-delete-action">Удалить</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="/static/app.js?v=5.8"></script>
+</body>
+</html>
